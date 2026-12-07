@@ -63,12 +63,12 @@ h1 svg{width:28px;height:28px}
 .card:not(.open) .more{display:none}
 .card:not(.open) .prog{margin-top:6px}
 .card.open .note{display:block;-webkit-line-clamp:unset}
-.chev{position:absolute;right:16px;bottom:10px;color:var(--mute);font-size:12px;transition:transform .2s}
+.chev{flex:none;color:var(--mute);font-size:12px;transition:transform .2s}
 .card.open .chev{transform:rotate(180deg)}
 @media (prefers-reduced-motion:reduce){.chev{transition:none}}
 .meta{font-size:13px;color:var(--mute);display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:2px}
 .rate{position:absolute;top:10px;right:12px;font:700 20px "Space Grotesk",sans-serif;padding:4px}
-.rate.none{font-size:13px;color:var(--mute);font-weight:500}
+.rate.none{color:var(--mute)}
 .prog{display:flex;align-items:center;gap:8px;margin-top:8px;flex-wrap:wrap}
 .ribbon{flex:1 1 140px;height:8px;border-radius:99px;background:var(--track);overflow:hidden}
 .ribbon i{display:block;height:100%;background:var(--red);border-radius:99px}
@@ -305,10 +305,9 @@ function render() {
       <div>
         <div class="head" data-toggle role="button" tabindex="0" aria-expanded="${open}">
         <h2>${esc(x.title)}</h2>
-        <span class="rate ${x.rating == null ? 'none' : ''}" aria-label="Rating">${x.rating == null ? 'No rating' : esc(x.rating.toFixed(1))}</span>
+        <span class="rate ${x.rating == null ? 'none' : ''}" aria-label="Rating">${x.rating == null ? '–' : esc(x.rating.toFixed(1))}</span>
         <div class="prog"><span class="count"><span class="num">${esc(fmt(x.read || 0))}</span> / ${esc(fmt(x.total))}</span>
-          <span class="ribbon ${done ? 'done' : ''}"><i style="width:${pct.toFixed(1)}%"></i></span></div>
-        <span class="chev" aria-hidden="true">▼</span>
+          <span class="ribbon ${done ? 'done' : ''}"><i style="width:${pct.toFixed(1)}%"></i></span><span class="chev" aria-hidden="true">▼</span></div>
         </div>
         <div class="more">
         <div class="meta"><span>${esc(x.type)}</span><span>${esc(x.status)}</span>${x.finished ? '<span>Series finished</span>' : ''}${x.checkedAt ? `<span>Checked ${esc(ago(x.checkedAt))}</span>` : ''}</div>
