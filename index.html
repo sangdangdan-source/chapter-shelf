@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Chapter Shelf</title>
+<meta name="claude:search" content="A personal reading tracker for manga, manhwa and light novels. Search a title, add it, and the app fills in how many chapters are out; mark chapters read, rate each title from 1.0 to 10.0, write notes, filter by type and refresh to check for new chapters. A clean list of titles with progress bars and a bold red bookmark accent, like a library shelf.">
+<meta name="theme-color" content="#e2335a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* VOICE: a quiet personal tool, quick to thumb through on a phone.
+   IDEA: a library shelf with bookmarks; each title is a spine with a ribbon showing how far you are.
+   PICTURE: the list itself, progress bars as ribbons, new-chapter tabs in red.
+   COLOUR and TYPE: paper white, ink, bookmark red #e2335a, teal for "caught up"; Space Grotesk + Inter.
+   LAYOUT: sticky search and filters on top, one column of cards up to 760px. */
+:root{color-scheme:light dark;--bg:light-dark(#f7f5f2,#121014);--card:light-dark(#fff,#1d1a21);--ink:light-dark(#16131a,#f1edf4);--mute:light-dark(#6c6573,#a39cab);--line:light-dark(#e6e1e8,#2e2933);--red:#e2335a;--redsoft:light-dark(#fde7ec,#3a1720);--teal:light-dark(#127c74,#4fc3b8);--track:light-dark(#eeeaf0,#2a2630)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip;padding-bottom:env(safe-area-inset-bottom)}
+h1,h2,.num{font-family:"Space Grotesk",Inter,system-ui,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.wrap{max-width:760px;margin:0 auto;padding:0 max(4vw,14px)}
+header{position:sticky;top:0;z-index:5;background:var(--bg);padding-top:max(env(safe-area-inset-top),12px);border-bottom:1px solid var(--line)}
+.top{display:flex;align-items:center;gap:10px;justify-content:space-between}
+h1{font-size:32px;line-height:1.05;margin:6px 0 10px;display:flex;align-items:center;gap:10px}
+h1 svg{width:28px;height:28px}
+.net{font-size:13px;color:var(--mute)}
+.search{display:flex;gap:8px}
+.search input{flex:1;height:46px;border:1.5px solid var(--line);border-radius:12px;background:var(--card);padding:0 14px;font-size:16px}
+.btn{height:44px;min-width:44px;padding:0 14px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.btn.pri{background:var(--red);border-color:var(--red);color:#fff}
+.btn.ghost{background:transparent}
+.btn:disabled{opacity:.5;cursor:default}
+.bar{display:flex;gap:6px;align-items:center;overflow-x:auto;padding:10px 0;scrollbar-width:none}
+.chip{flex:none;height:36px;padding:0 14px;border-radius:99px;border:1.5px solid var(--line);background:var(--card);font-size:14px;font-weight:600}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.bar select{flex:none;height:36px;border-radius:99px;border:1.5px solid var(--line);background:var(--card);padding:0 10px;font-size:14px}
+.spacer{flex:1}
+.results{margin:8px 0 0;display:grid;gap:6px;max-height:55vh;overflow:auto;padding-bottom:10px}
+.res{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px}
+.res b{display:block;line-height:1.25}
+.res small{color:var(--mute);font-size:13px}
+.cov{width:44px;height:62px;border-radius:6px;background:var(--track);object-fit:cover;display:grid;place-items:center;font:700 18px "Space Grotesk",sans-serif;color:var(--mute);overflow:hidden}
+.card .cov{width:58px;height:82px}
+.list{display:grid;gap:10px;padding:14px 0 40px}
+.card{display:grid;grid-template-columns:58px minmax(0,1fr);gap:12px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;position:relative}
+.card h2{font-size:17px;line-height:1.25;margin:0;padding-right:54px;cursor:pointer}
+.meta{font-size:13px;color:var(--mute);display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:2px}
+.rate{position:absolute;top:10px;right:12px;font:700 20px "Space Grotesk",sans-serif;cursor:pointer;background:none;border:0;padding:4px}
+.rate.none{font-size:13px;color:var(--mute);font-weight:500}
+.prog{display:flex;align-items:center;gap:8px;margin-top:8px;flex-wrap:wrap}
+.ribbon{flex:1 1 140px;height:8px;border-radius:99px;background:var(--track);overflow:hidden}
+.ribbon i{display:block;height:100%;background:var(--red);border-radius:99px}
+.ribbon.done i{background:var(--teal)}
+.count{font-size:14px;white-space:nowrap}
+.count .num{font-size:17px;font-weight:700}
+.acts{display:flex;gap:6px;margin-top:8px;align-items:center;flex-wrap:wrap}
+.acts .btn{height:40px;min-width:44px;padding:0 10px;font-size:15px}
+.new{background:var(--redsoft);color:var(--red);font-size:13px;font-weight:700;padding:3px 9px;border-radius:99px;white-space:nowrap}
+.caught{color:var(--teal);font-size:13px;font-weight:600}
+.note{font-size:14px;color:var(--mute);margin-top:6px;white-space:pre-wrap;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.empty{text-align:center;padding:48px 10px;color:var(--mute)}
+.empty b{display:block;color:var(--ink);font:700 22px "Space Grotesk",sans-serif;margin-bottom:6px}
+.spin{animation:spin .9s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.spin{animation:none}}
+dialog{border:0;border-radius:18px;padding:0;width:min(560px,calc(100vw - 20px));background:var(--card);color:var(--ink);max-height:92vh}
+dialog::backdrop{background:rgba(10,8,12,.55)}
+.sheet{padding:18px;display:grid;gap:12px}
+.sheet h2{margin:0;font-size:22px;line-height:1.15}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+label{font-size:13px;font-weight:600;color:var(--mute);display:grid;gap:4px}
+.sheet input,.sheet select,.sheet textarea{height:46px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);padding:0 12px;font-size:16px;width:100%}
+.sheet textarea{height:auto;min-height:96px;padding:10px 12px;resize:vertical}
+.slider{display:flex;gap:10px;align-items:center}.slider input[type=range]{flex:1;height:auto;padding:0;border:0;background:none;accent-color:var(--red)}
+.slider output{font:700 22px "Space Grotesk",sans-serif;min-width:3ch;text-align:right}
+.hint{font-size:13px;color:var(--mute);margin:0}
+.foot{display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between}
+.danger{color:var(--red)}
+.toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;z-index:20;max-width:calc(100vw - 30px);opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.on{opacity:1}
+.tools{display:flex;gap:8px;flex-wrap:wrap;padding:0 0 30px;color:var(--mute);font-size:14px}
+@media(max-width:420px){h1{font-size:28px}.card{grid-template-columns:48px minmax(0,1fr)}.card .cov{width:48px;height:68px}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div class="top"><h1><svg viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="96" fill="#e2335a"/><path d="M150 110h160a50 50 0 0 1 50 50v250l-80-50-80 50V110z" fill="#fff"/></svg>Chapter Shelf</h1><span class="net" id="net"></span></div>
+  <form class="search" id="sform" autocomplete="off">
+    <input id="q" type="search" placeholder="Search a title to add, or filter your shelf" aria-label="Search titles">
+    <button class="btn pri" id="sbtn" type="submit">Search</button>
+  </form>
+  <div class="results" id="results" hidden></div>
+  <div class="bar" role="toolbar" aria-label="Filter">
+    <button class="chip" data-f="All" aria-pressed="true">All</button>
+    <button class="chip" data-f="Manga" aria-pressed="false">Manga</button>
+    <button class="chip" data-f="Manhwa" aria-pressed="false">Manhwa</button>
+    <button class="chip" data-f="Novel" aria-pressed="false">Novel</button>
+    <select id="stat" aria-label="Reading status"><option value="">Any status</option><option>Reading</option><option>Plan to read</option><option>On hold</option><option>Completed</option><option>Dropped</option></select>
+    <select id="sort" aria-label="Sort"><option value="upd">Recently updated</option><option value="new">Most new chapters</option><option value="rate">Highest rated</option><option value="title">Title A–Z</option></select>
+    <span class="spacer"></span>
+    <button class="btn ghost" id="refall" type="button" title="Check every title for new chapters">↻ Refresh all</button>
+  </div>
+</div></header>
+
+<main class="wrap">
+  <div class="list" id="list"></div>
+  <div class="tools"><button class="btn ghost" id="manual" type="button">＋ Add by hand</button><button class="btn ghost" id="backup" type="button">Backup / restore</button></div>
+</main>
+
+<dialog id="dlg"><form class="sheet" id="eform" method="dialog">
+  <h2 id="etitle">Edit</h2>
+  <label>Title<input id="e_title" required></label>
+  <div class="row">
+    <label>Type<select id="e_type"><option>Manga</option><option>Manhwa</option><option>Novel</option></select></label>
+    <label>Status<select id="e_status"><option>Reading</option><option>Plan to read</option><option>On hold</option><option>Completed</option><option>Dropped</option></select></label>
+  </div>
+  <div class="row">
+    <label>Chapters read<input id="e_read" type="number" inputmode="decimal" min="0" step="any"></label>
+    <label>Chapters out<input id="e_total" type="number" inputmode="decimal" min="0" step="any" placeholder="Unknown"></label>
+  </div>
+  <p class="hint" id="e_src"></p>
+  <label>Rating (1.0 to 10.0)
+    <div class="slider"><input id="e_rate" type="range" min="0.9" max="10" step="0.1" aria-label="Rating"><output id="e_rout">–</output></div>
+  </label>
+  <p class="hint">Slide to the far left for no rating.</p>
+  <label>Notes<textarea id="e_notes" placeholder="Thoughts, where you read it, favourite arc…"></textarea></label>
+  <div class="foot">
+    <button class="btn ghost danger" id="e_del" type="button">Remove</button>
+    <span><button class="btn ghost" value="cancel" formnovalidate>Cancel</button> <button class="btn pri" id="e_save" value="save">Save</button></span>
+  </div>
+</form></dialog>
+
+<dialog id="bdlg"><div class="sheet">
+  <h2>Backup and restore</h2>
+  <p class="hint">Your shelf lives in this browser on this device. Copy the backup somewhere safe (a note, an email to yourself), or paste one here to restore it on another device.</p>
+  <textarea id="btext" rows="8" spellcheck="false"></textarea>
+  <div class="foot">
+    <button class="btn" id="bcopy" type="button">Copy backup</button>
+    <button class="btn" id="bfile" type="button">Save file</button>
+    <button class="btn pri" id="bload" type="button">Restore pasted backup</button>
+    <button class="btn ghost" id="bclose" type="button">Close</button>
+  </div>
+</div></dialog>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+const KEY = 'chapterShelf.v1';
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const safeUrl = u => typeof u === 'string' && u.startsWith('https://') ? u : '';
+const num = v => { const n = parseFloat(v); return Number.isFinite(n) ? n : null; };
+const fmt = n => n == null ? '?' : (Math.round(n * 10) / 10).toString();
+const norm = s => String(s || '').toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '');
+
+let state = { items: [] };
+try { const raw = localStorage.getItem(KEY); if (raw) state = JSON.parse(raw); } catch (e) {}
+if (!Array.isArray(state.items)) state.items = [];
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { toast('Could not save on this device'); } };
+let filter = 'All';
+
+let tt;
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), 2600); }
+
+/* ---------- lookups ---------- */
+async function getJSON(url, opts = {}) {
+  const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 12000);
+  try { const r = await fetch(url, { ...opts, signal: ctl.signal }); if (!r.ok) throw new Error('HTTP ' + r.status); return await r.json(); }
+  finally { clearTimeout(tm); }
+}
+const AL_FIELDS = 'id title{romaji english} synonyms format countryOfOrigin chapters volumes status coverImage{medium} siteUrl startDate{year}';
+function al(query, variables) {
+  return getJSON('https://graphql.anilist.co', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ query, variables }) });
+}
+function alType(m) {
+  if (m.format === 'NOVEL') return 'Novel';
+  return ['KR', 'CN', 'TW'].includes(m.countryOfOrigin) ? 'Manhwa' : 'Manga';
+}
+async function alSearch(q) {
+  const d = await al(`query($q:String){Page(perPage:8){media(search:$q,type:MANGA,sort:SEARCH_MATCH){${AL_FIELDS}}}}`, { q });
+  return (d.data?.Page?.media || []).map(m => ({
+    src: 'AniList', alId: m.id, title: m.title.english || m.title.romaji, alt: [m.title.romaji, m.title.english, ...(m.synonyms || [])].filter(Boolean),
+    type: alType(m), total: m.chapters, status: m.status, cover: m.coverImage?.medium, url: m.siteUrl, year: m.startDate?.year
+  }));
+}
+async function alGet(id) {
+  const d = await al(`query($id:Int){Media(id:$id,type:MANGA){${AL_FIELDS}}}`, { id });
+  return d.data?.Media;
+}
+// MangaUpdates lists the newest chapter of ongoing series, but it refuses requests straight from a browser,
+// so the app reaches it through a small relay at ./api/mu when one is set up next to the app.
+const MU = './api/mu/v1';
+function muType(t) { t = String(t || '').toLowerCase(); if (t.includes('novel')) return 'Novel'; if (/manhwa|manhua/.test(t)) return 'Manhwa'; return 'Manga'; }
+async function muSearch(q) {
+  const d = await getJSON(MU + '/series/search', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ search: q, perpage: 8 }) });
+  return (d.results || []).map(r => r.record).filter(Boolean).map(s => ({
+    src: 'MangaUpdates', muId: s.series_id, title: s.title, alt: [s.title], type: muType(s.type),
+    total: num(s.latest_chapter), cover: s.image?.url?.thumb, url: s.url, year: s.year
+  }));
+}
+async function muGet(id) { return getJSON(MU + '/series/' + encodeURIComponent(id)); }
+
+// Best effort: find the same title on the other source, so both chapter counts can be compared.
+async function matchOther(r) {
+  const names = new Set(r.alt.map(norm));
+  try {
+    if (r.src === 'AniList') { const m = (await muSearch(r.title)).find(x => names.has(norm(x.title))); if (m) r.muId = m.muId; }
+    else { const m = (await alSearch(r.title)).find(x => x.alt.some(a => names.has(norm(a)))); if (m) { r.alId = m.alId; r.cover = r.cover || m.cover; } }
+  } catch (e) {}
+}
+
+// Ask each source for the newest chapter number and keep the highest.
+async function check(it) {
+  const found = []; let finished = null, errs = 0;
+  if (it.alId) try { const m = await alGet(it.alId); if (m) { if (m.chapters) found.push(['AniList', m.chapters]); if (m.status === 'FINISHED') finished = true; if (!it.cover && m.coverImage?.medium) it.cover = m.coverImage.medium; } } catch (e) { errs++; }
+  if (it.muId) try { const s = await muGet(it.muId); const n = num(s.latest_chapter); if (n) found.push(['MangaUpdates', n]); if (s.completed) finished = true; } catch (e) { errs++; }
+  it.checkedAt = Date.now();
+  if (finished) it.finished = true;
+  if (!found.length) return { ok: errs === 0 && !!(it.alId || it.muId), changed: false, errs };
+  const best = found.reduce((a, b) => b[1] > a[1] ? b : a);
+  const before = it.total;
+  if (!it.manualTotal || best[1] > (it.total || 0)) { it.total = best[1]; it.totalSrc = best[0]; it.manualTotal = false; }
+  return { ok: true, changed: it.total !== before, errs };
+}
+
+/* ---------- search UI ---------- */
+let lastResults = [];
+async function doSearch(q) {
+  const box = $('#results');
+  if (!q) { box.hidden = true; return; }
+  box.hidden = false;
+  if (!navigator.onLine) { box.innerHTML = '<p class="hint">You are offline. Your shelf below is filtered by this text; search for new titles when you are back online.</p>'; return; }
+  box.innerHTML = '<p class="hint">Searching AniList and MangaUpdates…</p>';
+  const [a, m] = await Promise.allSettled([alSearch(q), muSearch(q)]);
+  const A = a.status === 'fulfilled' ? a.value : [], M = m.status === 'fulfilled' ? m.value : [];
+  // Interleave, dropping MangaUpdates rows that duplicate an AniList title.
+  const seen = new Set(A.flatMap(x => x.alt.map(norm)));
+  const out = []; const M2 = M.filter(x => !seen.has(norm(x.title)));
+  for (let i = 0; i < Math.max(A.length, M2.length); i++) { if (A[i]) out.push(A[i]); if (M2[i]) out.push(M2[i]); }
+  lastResults = out;
+  if (!out.length) {
+    box.innerHTML = `<p class="hint">${a.status === 'rejected' && m.status === 'rejected' ? 'Could not reach the title databases.' : 'No matches.'} You can <button class="btn ghost" type="button" data-manual>add “${esc(q)}” by hand</button></p>`;
+    return;
+  }
+  box.innerHTML = out.map((r, i) => `<div class="res">
+    ${safeUrl(r.cover) ? `<img class="cov" loading="lazy" alt="" src="${esc(r.cover)}">` : `<span class="cov">${esc((r.title || '?')[0])}</span>`}
+    <div><b>${esc(r.title)}</b><small>${esc(r.type)}${r.year ? ' · ' + esc(r.year) : ''} · ${r.total ? esc(fmt(r.total)) + ' ch' : 'chapters unknown'} · ${esc(r.src)}</small></div>
+    <button class="btn" type="button" data-add="${i}">Add</button></div>`).join('') + '<p class="hint">Not there? <button class="btn ghost" type="button" data-manual>Add by hand</button></p>';
+}
+$('#sform').addEventListener('submit', e => { e.preventDefault(); doSearch($('#q').value.trim()); });
+$('#q').addEventListener('input', () => { if (!$('#q').value.trim()) $('#results').hidden = true; render(); });
+$('#results').addEventListener('click', async e => {
+  if (e.target.closest('[data-manual]')) { openEdit(null, $('#q').value.trim()); return; }
+  const b = e.target.closest('[data-add]'); if (!b) return;
+  const r = lastResults[+b.dataset.add]; b.disabled = true; b.textContent = 'Adding…';
+  if (state.items.some(x => (r.alId && x.alId === r.alId) || (r.muId && x.muId === r.muId))) { toast('Already on your shelf'); b.textContent = 'Added'; return; }
+  await matchOther(r);
+  const it = { id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now() + Math.random()), title: r.title, type: r.type, status: 'Reading', read: 0, total: r.total || null, totalSrc: r.total ? r.src : '', manualTotal: false,
+    rating: null, notes: '', alId: r.alId || null, muId: r.muId || null, cover: r.cover || '', url: r.url || '', added: Date.now(), updated: Date.now() };
+  await check(it).catch(() => {});
+  state.items.unshift(it); save();
+  b.textContent = 'Added'; toast(`Added ${it.title}${it.total ? ' · ' + fmt(it.total) + ' chapters out' : ' · chapter count unknown, you can type it in'}`);
+  $('#q').value = ''; $('#results').hidden = true; render();
+});
+
+/* ---------- shelf ---------- */
+function render() {
+  const q = norm($('#q').value), st = $('#stat').value, so = $('#sort').value;
+  let xs = state.items.filter(x => (filter === 'All' || x.type === filter) && (!st || x.status === st) && (!q || norm(x.title).includes(q)));
+  const nw = x => x.total ? Math.max(0, x.total - (x.read || 0)) : 0;
+  xs.sort(so === 'title' ? (a, b) => a.title.localeCompare(b.title) : so === 'rate' ? (a, b) => (b.rating ?? -1) - (a.rating ?? -1) : so === 'new' ? (a, b) => nw(b) - nw(a) : (a, b) => (b.updated || 0) - (a.updated || 0));
+  const L = $('#list');
+  if (!state.items.length) { L.innerHTML = '<div class="empty"><b>Your shelf is empty</b>Search a manga, manhwa or light novel above and tap Add. The app fills in how many chapters are out.</div>'; return; }
+  if (!xs.length) { L.innerHTML = '<div class="empty"><b>Nothing matches</b>Try another filter.</div>'; return; }
+  L.innerHTML = xs.map(x => {
+    const n = nw(x), pct = x.total ? Math.min(100, (x.read || 0) / x.total * 100) : 0, done = x.total && n === 0;
+    return `<article class="card" data-id="${esc(x.id)}">
+      ${safeUrl(x.cover) ? `<img class="cov" loading="lazy" alt="" src="${esc(x.cover)}" data-l="${esc((x.title || '?')[0])}">` : `<span class="cov">${esc((x.title || '?')[0])}</span>`}
+      <div>
+        <h2 data-edit>${esc(x.title)}</h2>
+        <button class="rate ${x.rating == null ? 'none' : ''}" data-edit aria-label="Rating">${x.rating == null ? 'Rate' : esc(x.rating.toFixed(1))}</button>
+        <div class="meta"><span>${esc(x.type)}</span><span>${esc(x.status)}</span>${x.finished ? '<span>Series finished</span>' : ''}${x.checkedAt ? `<span>Checked ${esc(ago(x.checkedAt))}</span>` : ''}</div>
+        <div class="prog"><span class="count"><span class="num">${esc(fmt(x.read || 0))}</span> / ${esc(fmt(x.total))}</span>
+          <span class="ribbon ${done ? 'done' : ''}"><i style="width:${pct.toFixed(1)}%"></i></span>
+          ${n > 0 ? `<span class="new">${esc(fmt(n))} new</span>` : done ? '<span class="caught">Caught up</span>' : x.total == null ? '<span class="caught" style="color:var(--mute)">Count not listed · Edit to add it</span>' : ''}</div>
+        <div class="acts">
+          <button class="btn" data-step="-1" aria-label="One chapter less">−1</button>
+          <button class="btn pri" data-step="1" aria-label="Read one more chapter">+1</button>
+          ${n > 1 ? `<button class="btn" data-catch title="Mark all out chapters as read">Catch up</button>` : ''}
+          <span class="spacer"></span>
+          <button class="btn ghost" data-ref title="Check for new chapters" aria-label="Refresh chapter count">↻</button>
+          <button class="btn ghost" data-edit>Edit</button>
+        </div>
+        ${x.notes ? `<div class="note">${esc(x.notes)}</div>` : ''}
+      </div></article>`;
+  }).join('');
+}
+function ago(t) { const m = Math.round((Date.now() - t) / 60000); if (m < 1) return 'just now'; if (m < 60) return m + ' min ago'; const h = Math.round(m / 60); if (h < 24) return h + ' h ago'; return Math.round(h / 24) + ' d ago'; }
+const byId = id => state.items.find(x => x.id === id);
+
+$('#list').addEventListener('click', async e => {
+  const card = e.target.closest('.card'); if (!card) return; const it = byId(card.dataset.id);
+  const s = e.target.closest('[data-step]');
+  if (s) { it.read = Math.max(0, Math.floor((it.read || 0) + +s.dataset.step)); if (it.total && it.read >= it.total && it.finished) it.status = 'Completed'; it.updated = Date.now(); save(); render(); return; }
+  if (e.target.closest('[data-catch]')) { it.read = it.total; it.updated = Date.now(); save(); render(); return; }
+  if (e.target.closest('[data-edit]')) { openEdit(it); return; }
+  const r = e.target.closest('[data-ref]');
+  if (r) {
+    if (!navigator.onLine) { toast('Offline: connect to check for new chapters'); return; }
+    if (!it.alId && !it.muId) { toast('Added by hand, so there is nothing to check. Edit the count instead.'); return; }
+    r.classList.add('spin'); const res = await check(it); save(); render();
+    toast(!res.ok ? 'Could not reach the title databases' : res.changed ? `${it.title}: now ${fmt(it.total)} chapters` : `${it.title}: no new chapters`);
+  }
+});
+document.querySelectorAll('.chip').forEach(c => c.addEventListener('click', () => { filter = c.dataset.f; document.querySelectorAll('.chip').forEach(x => x.setAttribute('aria-pressed', x === c)); render(); }));
+$('#stat').addEventListener('change', render); $('#sort').addEventListener('change', render);
+
+$('#refall').addEventListener('click', async () => {
+  if (!navigator.onLine) { toast('Offline: connect to check for new chapters'); return; }
+  const xs = state.items.filter(x => x.alId || x.muId); if (!xs.length) { toast('Nothing to check yet'); return; }
+  const b = $('#refall'); b.disabled = true; let changed = 0, failed = 0;
+  for (let i = 0; i < xs.length; i++) {
+    b.textContent = `↻ ${i + 1} of ${xs.length}`;
+    const r = await check(xs[i]).catch(() => ({ ok: false })); if (r.changed) changed++; if (!r.ok) failed++;
+    await new Promise(z => setTimeout(z, 700)); // stay polite to the free APIs
+  }
+  save(); render(); b.disabled = false; b.textContent = '↻ Refresh all';
+  toast(`${changed ? changed + ' title' + (changed > 1 ? 's have' : ' has') + ' new chapters' : 'No new chapters'}${failed ? ` · ${failed} could not be checked` : ''}`);
+});
+
+/* ---------- edit sheet ---------- */
+let editing = null;
+const dlg = $('#dlg');
+function showRate() { const v = +$('#e_rate').value; $('#e_rout').textContent = v < 1 ? '–' : v.toFixed(1); }
+$('#e_rate').addEventListener('input', showRate);
+function openEdit(it, title = '') {
+  editing = it;
+  $('#etitle').textContent = it ? 'Edit' : 'Add by hand';
+  $('#e_title').value = it ? it.title : title;
+  $('#e_type').value = it ? it.type : (filter === 'All' ? 'Manhwa' : filter);
+  $('#e_status').value = it ? it.status : 'Reading';
+  $('#e_read').value = it ? fmt(it.read || 0) : 0;
+  $('#e_total').value = it && it.total != null ? fmt(it.total) : '';
+  $('#e_rate').value = it && it.rating != null ? it.rating : 0.9; showRate();
+  $('#e_notes').value = it ? it.notes || '' : '';
+  $('#e_del').hidden = !it;
+  $('#e_src').innerHTML = it && it.total != null ? `Chapter count from ${esc(it.manualTotal ? 'you' : it.totalSrc || 'lookup')}. ${it.manualTotal ? 'A refresh only replaces it if a source reports more.' : 'If you change it, a refresh only replaces it when a source reports more.'}${safeUrl(it.url) ? ` <a href="${esc(it.url)}" target="_blank" rel="noopener">Open source page</a>` : ''}` : 'Leave chapters out empty if you do not know it.';
+  dlg.showModal();
+}
+$('#manual').addEventListener('click', () => openEdit(null, $('#q').value.trim()));
+$('#e_del').addEventListener('click', () => { if (!editing) return; if ($('#e_del').dataset.sure !== '1') { $('#e_del').dataset.sure = '1'; $('#e_del').textContent = 'Tap again to remove'; return; } state.items = state.items.filter(x => x !== editing); save(); dlg.close(); render(); toast('Removed'); });
+dlg.addEventListener('close', () => {
+  $('#e_del').dataset.sure = ''; $('#e_del').textContent = 'Remove';
+  if (dlg.returnValue !== 'save') return;
+  const title = $('#e_title').value.trim(); if (!title) return;
+  const it = editing || { id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()), alId: null, muId: null, cover: '', url: '', added: Date.now(), totalSrc: '' };
+  const total = num($('#e_total').value), rv = +$('#e_rate').value;
+  if (total !== (it.total ?? null)) { it.manualTotal = total != null; if (total != null) it.totalSrc = 'you'; }
+  Object.assign(it, { title, type: $('#e_type').value, status: $('#e_status').value, read: Math.max(0, num($('#e_read').value) || 0), total,
+    rating: rv < 1 ? null : Math.round(rv * 10) / 10, notes: $('#e_notes').value.trim(), updated: Date.now() });
+  if (!editing) state.items.unshift(it);
+  save(); render();
+});
+
+/* ---------- backup ---------- */
+const bd = $('#bdlg');
+$('#backup').addEventListener('click', () => { $('#btext').value = JSON.stringify(state); bd.showModal(); });
+$('#bclose').addEventListener('click', () => bd.close());
+$('#bcopy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(JSON.stringify(state)); toast('Backup copied'); } catch (e) { $('#btext').select(); toast('Select all and copy the text'); } });
+$('#bfile').addEventListener('click', () => {
+  try { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(state, null, 1)], { type: 'application/json' })); a.download = 'chapter-shelf-backup-' + new Date().toLocaleDateString('sv') + '.json'; a.click(); }
+  catch (e) { toast('Could not save a file here; use Copy instead'); }
+});
+$('#bload').addEventListener('click', () => {
+  try { const d = JSON.parse($('#btext').value); if (!Array.isArray(d.items)) throw 0; state = d; save(); render(); bd.close(); toast(`Restored ${d.items.length} titles`); }
+  catch (e) { toast('That does not look like a Chapter Shelf backup'); }
+});
+
+/* ---------- offline ---------- */
+const net = () => { $('#net').textContent = navigator.onLine ? '' : 'Offline · shelf still works'; };
+addEventListener('online', net); addEventListener('offline', net); net();
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+// Covers need the network; when one cannot load (offline, first visit), show the title's first letter instead.
+document.addEventListener('error', e => { const i = e.target; if (i.tagName === 'IMG' && i.classList.contains('cov')) { const sp = document.createElement('span'); sp.className = 'cov'; sp.textContent = i.dataset.l || ''; i.replaceWith(sp); } }, true);
+render();
+}
+</script>
+</body>
+</html>

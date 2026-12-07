@@ -1,0 +1,24 @@
+// Offline cache for the app shell. Lookups (AniList, MangaUpdates) always go to the network.
+const CACHE = 'shelf-v1';
+const SHELL = ['./', './index.html', './manifest.webmanifest', './icon.svg'];
+self.addEventListener('install', e => {
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
+});
+self.addEventListener('activate', e => {
+  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+});
+self.addEventListener('fetch', e => {
+  const u = new URL(e.request.url);
+  if (e.request.method !== 'GET') return;
+  const isShell = u.origin === location.origin;
+  const isFont = /fonts\.(googleapis|gstatic)\.com$/.test(u.hostname);
+  const isCover = /anili\.st|anilist\.co|mangaupdates\.com/.test(u.hostname) && /\.(jpe?g|png|webp|gif)$/i.test(u.pathname);
+  if (!isShell && !isFont && !isCover) return;
+  // Network first for the page itself (so updates arrive), cache first for fonts and covers.
+  if (isShell) {
+    e.respondWith(fetch(e.request).then(r => { const c = r.clone(); caches.open(CACHE).then(x => x.put(e.request, c)); return r; })
+      .catch(() => caches.match(e.request, { ignoreSearch: true }).then(r => r || caches.match('./index.html'))));
+  } else {
+    e.respondWith(caches.match(e.request).then(hit => hit || fetch(e.request).then(r => { const c = r.clone(); caches.open(CACHE).then(x => x.put(e.request, c)); return r; })));
+  }
+});

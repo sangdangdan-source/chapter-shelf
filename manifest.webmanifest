@@ -1,0 +1,13 @@
+{
+  "name": "Chapter Shelf",
+  "short_name": "Shelf",
+  "description": "Track chapters read of manga, manhwa and light novels.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f7f5f2",
+  "theme_color": "#e2335a",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
