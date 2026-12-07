@@ -39,7 +39,11 @@ h1 svg{width:28px;height:28px}
 .btn.pri{background:var(--red);border-color:var(--red);color:#fff}
 .btn.ghost{background:transparent}
 .btn:disabled{opacity:.5;cursor:default}
-.bar{display:flex;gap:6px;align-items:center;overflow-x:auto;padding:10px 0;scrollbar-width:none}
+.bars{display:grid;gap:8px;padding:10px 0}
+.bar{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.bar.sel select{flex:1 1 0}
+.bar #refall{flex:none;height:36px;border-radius:99px;padding:0 12px;font-size:14px}
+@media(max-width:480px){#refall .lbl{display:none}#refall{width:44px;padding:0}}
 .chip{flex:none;height:36px;padding:0 14px;border-radius:99px;border:1.5px solid var(--line);background:var(--card);font-size:14px;font-weight:600}
 .chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .bar select{flex:none;height:36px;border-radius:99px;border:1.5px solid var(--line);background:var(--card);padding:0 10px;font-size:14px}
@@ -52,9 +56,18 @@ h1 svg{width:28px;height:28px}
 .card .cov{width:58px;height:82px}
 .list{display:grid;gap:10px;padding:14px 0 40px}
 .card{display:grid;grid-template-columns:58px minmax(0,1fr);gap:12px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;position:relative}
-.card h2{font-size:17px;line-height:1.25;margin:0;padding-right:54px;cursor:pointer}
+.card h2{font-size:17px;line-height:1.25;margin:0;padding-right:54px}
+.card .head{cursor:pointer;-webkit-tap-highlight-color:transparent}
+.card:not(.open){grid-template-columns:44px minmax(0,1fr);padding:10px 12px;align-items:center}
+.card:not(.open) .cov{width:44px;height:62px}
+.card:not(.open) .more{display:none}
+.card:not(.open) .prog{margin-top:6px}
+.card.open .note{display:block;-webkit-line-clamp:unset}
+.chev{position:absolute;right:16px;bottom:10px;color:var(--mute);font-size:12px;transition:transform .2s}
+.card.open .chev{transform:rotate(180deg)}
+@media (prefers-reduced-motion:reduce){.chev{transition:none}}
 .meta{font-size:13px;color:var(--mute);display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:2px}
-.rate{position:absolute;top:10px;right:12px;font:700 20px "Space Grotesk",sans-serif;cursor:pointer;background:none;border:0;padding:4px}
+.rate{position:absolute;top:10px;right:12px;font:700 20px "Space Grotesk",sans-serif;padding:4px}
 .rate.none{font-size:13px;color:var(--mute);font-weight:500}
 .prog{display:flex;align-items:center;gap:8px;margin-top:8px;flex-wrap:wrap}
 .ribbon{flex:1 1 140px;height:8px;border-radius:99px;background:var(--track);overflow:hidden}
@@ -87,7 +100,7 @@ label{font-size:13px;font-weight:600;color:var(--mute);display:grid;gap:4px}
 .toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;z-index:20;max-width:calc(100vw - 30px);opacity:0;pointer-events:none;transition:opacity .2s}
 .toast.on{opacity:1}
 .tools{display:flex;gap:8px;flex-wrap:wrap;padding:0 0 30px;color:var(--mute);font-size:14px}
-@media(max-width:420px){h1{font-size:28px}.card{grid-template-columns:48px minmax(0,1fr)}.card .cov{width:48px;height:68px}}
+@media(max-width:420px){h1{font-size:28px}.card.open{grid-template-columns:48px minmax(0,1fr)}.card.open .cov{width:48px;height:68px}}
 </style>
 </head>
 <body>
@@ -98,15 +111,18 @@ label{font-size:13px;font-weight:600;color:var(--mute);display:grid;gap:4px}
     <button class="btn pri" id="sbtn" type="submit">Search</button>
   </form>
   <div class="results" id="results" hidden></div>
-  <div class="bar" role="toolbar" aria-label="Filter">
+  <div class="bars">
+  <div class="bar" role="toolbar" aria-label="Filter by type">
     <button class="chip" data-f="All" aria-pressed="true">All</button>
     <button class="chip" data-f="Manga" aria-pressed="false">Manga</button>
     <button class="chip" data-f="Manhwa" aria-pressed="false">Manhwa</button>
     <button class="chip" data-f="Novel" aria-pressed="false">Novel</button>
+  </div>
+  <div class="bar sel">
     <select id="stat" aria-label="Reading status"><option value="">Any status</option><option>Reading</option><option>Plan to read</option><option>On hold</option><option>Completed</option><option>Dropped</option></select>
     <select id="sort" aria-label="Sort"><option value="upd">Recently updated</option><option value="new">Most new chapters</option><option value="rate">Highest rated</option><option value="title">Title A–Z</option></select>
-    <span class="spacer"></span>
-    <button class="btn ghost" id="refall" type="button" title="Check every title for new chapters">↻ Refresh all</button>
+    <button class="btn" id="refall" type="button" title="Check every title for new chapters" aria-label="Refresh all titles">↻<span class="lbl"> Refresh all</span></button>
+  </div>
   </div>
 </div></header>
 
@@ -283,15 +299,20 @@ function render() {
   if (!xs.length) { L.innerHTML = '<div class="empty"><b>Nothing matches</b>Try another filter.</div>'; return; }
   L.innerHTML = xs.map(x => {
     const n = nw(x), pct = x.total ? Math.min(100, (x.read || 0) / x.total * 100) : 0, done = x.total && n === 0;
-    return `<article class="card" data-id="${esc(x.id)}">
+    const open = expanded.has(x.id);
+    return `<article class="card ${open ? 'open' : ''}" data-id="${esc(x.id)}">
       ${safeUrl(x.cover) ? `<img class="cov" loading="lazy" alt="" src="${esc(x.cover)}" data-l="${esc((x.title || '?')[0])}">` : `<span class="cov">${esc((x.title || '?')[0])}</span>`}
       <div>
-        <h2 data-edit>${esc(x.title)}</h2>
-        <button class="rate ${x.rating == null ? 'none' : ''}" data-edit aria-label="Rating">${x.rating == null ? 'Rate' : esc(x.rating.toFixed(1))}</button>
-        <div class="meta"><span>${esc(x.type)}</span><span>${esc(x.status)}</span>${x.finished ? '<span>Series finished</span>' : ''}${x.checkedAt ? `<span>Checked ${esc(ago(x.checkedAt))}</span>` : ''}</div>
+        <div class="head" data-toggle role="button" tabindex="0" aria-expanded="${open}">
+        <h2>${esc(x.title)}</h2>
+        <span class="rate ${x.rating == null ? 'none' : ''}" aria-label="Rating">${x.rating == null ? 'No rating' : esc(x.rating.toFixed(1))}</span>
         <div class="prog"><span class="count"><span class="num">${esc(fmt(x.read || 0))}</span> / ${esc(fmt(x.total))}</span>
-          <span class="ribbon ${done ? 'done' : ''}"><i style="width:${pct.toFixed(1)}%"></i></span>
-          ${n > 0 ? `<span class="new">${esc(fmt(n))} new</span>` : done ? '<span class="caught">Caught up</span>' : x.total == null ? '<span class="caught" style="color:var(--mute)">Count not listed · Edit to add it</span>' : ''}</div>
+          <span class="ribbon ${done ? 'done' : ''}"><i style="width:${pct.toFixed(1)}%"></i></span></div>
+        <span class="chev" aria-hidden="true">▼</span>
+        </div>
+        <div class="more">
+        <div class="meta"><span>${esc(x.type)}</span><span>${esc(x.status)}</span>${x.finished ? '<span>Series finished</span>' : ''}${x.checkedAt ? `<span>Checked ${esc(ago(x.checkedAt))}</span>` : ''}</div>
+        <div class="prog">${n > 0 ? `<span class="new">${esc(fmt(n))} new</span>` : done ? '<span class="caught">Caught up</span>' : x.total == null ? '<span class="caught" style="color:var(--mute)">Count not listed · Edit to add it</span>' : ''}</div>
         <div class="acts">
           <button class="btn" data-step="-1" aria-label="One chapter less">−1</button>
           <button class="btn pri" data-step="1" aria-label="Read one more chapter">+1</button>
@@ -301,14 +322,21 @@ function render() {
           <button class="btn ghost" data-edit>Edit</button>
         </div>
         ${x.notes ? `<div class="note">${esc(x.notes)}</div>` : ''}
+        </div>
       </div></article>`;
   }).join('');
 }
 function ago(t) { const m = Math.round((Date.now() - t) / 60000); if (m < 1) return 'just now'; if (m < 60) return m + ' min ago'; const h = Math.round(m / 60); if (h < 24) return h + ' h ago'; return Math.round(h / 24) + ' d ago'; }
 const byId = id => state.items.find(x => x.id === id);
+// Which cards are expanded is remembered on this device only.
+let expanded = new Set();
+try { expanded = new Set(JSON.parse(localStorage.getItem(KEY + '.open') || '[]')); } catch (e) {}
+function toggle(id) { expanded.has(id) ? expanded.delete(id) : expanded.add(id); try { localStorage.setItem(KEY + '.open', JSON.stringify([...expanded])); } catch (e) {} render(); }
+$('#list').addEventListener('keydown', e => { const h = e.target.closest('[data-toggle]'); if (h && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); toggle(h.closest('.card').dataset.id); } });
 
 $('#list').addEventListener('click', async e => {
   const card = e.target.closest('.card'); if (!card) return; const it = byId(card.dataset.id);
+  if (e.target.closest('[data-toggle]') || (!card.classList.contains('open') && !e.target.closest('button'))) { toggle(it.id); return; }
   const s = e.target.closest('[data-step]');
   if (s) { it.read = Math.max(0, Math.floor((it.read || 0) + +s.dataset.step)); if (it.total && it.read >= it.total && it.finished) it.status = 'Completed'; it.updated = Date.now(); save(); render(); return; }
   if (e.target.closest('[data-catch]')) { it.read = it.total; it.updated = Date.now(); save(); render(); return; }
@@ -329,11 +357,11 @@ $('#refall').addEventListener('click', async () => {
   const xs = state.items.filter(x => x.alId || x.muId); if (!xs.length) { toast('Nothing to check yet'); return; }
   const b = $('#refall'); b.disabled = true; let changed = 0, failed = 0;
   for (let i = 0; i < xs.length; i++) {
-    b.textContent = `↻ ${i + 1} of ${xs.length}`;
+    b.textContent = `${i + 1}/${xs.length}`;
     const r = await check(xs[i]).catch(() => ({ ok: false })); if (r.changed) changed++; if (!r.ok) failed++;
     await new Promise(z => setTimeout(z, 700)); // stay polite to the free APIs
   }
-  save(); render(); b.disabled = false; b.textContent = '↻ Refresh all';
+  save(); render(); b.disabled = false; b.innerHTML = '↻<span class="lbl"> Refresh all</span>';
   toast(`${changed ? changed + ' title' + (changed > 1 ? 's have' : ' has') + ' new chapters' : 'No new chapters'}${failed ? ` · ${failed} could not be checked` : ''}`);
 });
 
