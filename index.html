@@ -22,6 +22,15 @@
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
+.sync{border-top:1px solid var(--line);margin-top:16px;padding-top:12px}
+.sync h3{margin:0 0 4px;font:700 17px "Space Grotesk",sans-serif}
+.sync ol{margin:6px 0;padding-left:20px;font-size:14px}
+.sync ol li{margin:4px 0}
+.sync input{width:100%;height:42px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);padding:0 10px;font-size:15px}
+.sync a{color:var(--red);font-weight:600}
+.sstat{font-size:14px;margin:4px 0}
+.sstat.ok{color:var(--teal)}.sstat.bad{color:var(--red)}
+.banner{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:var(--redsoft);border-radius:12px;padding:10px 12px;margin:12px 0;font-size:14px}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip;padding-bottom:env(safe-area-inset-bottom)}
 h1,h2,.num{font-family:"Space Grotesk",Inter,system-ui,sans-serif}
 button,input,select,textarea{font:inherit;color:inherit}
@@ -127,6 +136,7 @@ label{font-size:13px;font-weight:600;color:var(--mute);display:grid;gap:4px}
 </div></header>
 
 <main class="wrap">
+  <div class="banner" id="banner" hidden><span id="bmsg"></span><span><button class="btn pri" id="byes" type="button">Load it</button> <button class="btn ghost" id="bno" type="button">Not now</button></span></div>
   <div class="list" id="list"></div>
   <div class="tools"><button class="btn ghost" id="manual" type="button">＋ Add by hand</button><button class="btn ghost" id="backup" type="button">Backup / restore</button></div>
 </main>
@@ -164,6 +174,20 @@ label{font-size:13px;font-weight:600;color:var(--mute);display:grid;gap:4px}
     <button class="btn pri" id="bload" type="button">Restore pasted backup</button>
     <button class="btn ghost" id="bclose" type="button">Close</button>
   </div>
+  <div class="sync">
+    <h3>Automatic backup</h3>
+    <p class="sstat" id="sstat"></p>
+    <div id="sset">
+      <p class="hint">Saves your shelf to a private folder in your GitHub account after every change, so you can always get it back. One-time setup:</p>
+      <ol>
+        <li><a id="slink" target="_blank" rel="noopener">Open GitHub to make a backup key</a>. Under <b>Repository access</b> pick <b>Only select repositories</b> and choose <b>chapter-shelf-backup</b>. Press <b>Generate token</b>.</li>
+        <li>Copy the key it shows (starts with <code>github_pat_</code>) and paste it here:</li>
+      </ol>
+      <input id="stoken" placeholder="github_pat_…" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <div class="foot"><button class="btn pri" id="sgo" type="button">Turn on automatic backup</button></div>
+    </div>
+    <div class="foot" id="son" hidden><button class="btn" id="snow" type="button">Back up now</button><button class="btn" id="spull" type="button">Restore from backup</button><button class="btn ghost danger" id="soff" type="button">Turn off</button></div>
+  </div>
 </div></dialog>
 
 <div class="toast" id="toast" role="status"></div>
@@ -181,7 +205,11 @@ const norm = s => String(s || '').toLowerCase().normalize('NFKD').replace(/[^a-z
 let state = { items: [] };
 try { const raw = localStorage.getItem(KEY); if (raw) state = JSON.parse(raw); } catch (e) {}
 if (!Array.isArray(state.items)) state.items = [];
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { toast('Could not save on this device'); } };
+const save = () => {
+  state.savedAt = Date.now();
+  try { localStorage.setItem(KEY, JSON.stringify(state)); if (state.items.length) localStorage.setItem(KEY + '.safe', JSON.stringify(state)); } catch (e) { toast('Could not save on this device'); }
+  queueSync();
+};
 let filter = 'All';
 
 let tt;
@@ -295,7 +323,13 @@ function render() {
   const nw = x => x.total ? Math.max(0, x.total - (x.read || 0)) : 0;
   xs.sort(so === 'title' ? (a, b) => a.title.localeCompare(b.title) : so === 'rate' ? (a, b) => (b.rating ?? -1) - (a.rating ?? -1) : so === 'new' ? (a, b) => nw(b) - nw(a) : (a, b) => (b.updated || 0) - (a.updated || 0));
   const L = $('#list');
-  if (!state.items.length) { L.innerHTML = '<div class="empty"><b>Your shelf is empty</b>Search a manga, manhwa or light novel above and tap Add. The app fills in how many chapters are out.</div>'; return; }
+  if (!state.items.length) {
+    let safe = null; try { safe = JSON.parse(localStorage.getItem(KEY + '.safe') || 'null'); } catch (e) {}
+    const n = safe && Array.isArray(safe.items) ? safe.items.length : 0;
+    L.innerHTML = '<div class="empty"><b>Your shelf is empty</b>Search a manga, manhwa or light novel above and tap Add. The app fills in how many chapters are out.' + (n ? `<p><button class="btn" id="usafe" type="button">Bring back my last ${n} titles</button></p>` : '') + '</div>';
+    if (n) $('#usafe').addEventListener('click', () => { state = safe; save(); render(); toast(`Restored ${n} titles`); });
+    return;
+  }
   if (!xs.length) { L.innerHTML = '<div class="empty"><b>Nothing matches</b>Try another filter.</div>'; return; }
   L.innerHTML = xs.map(x => {
     const n = nw(x), pct = x.total ? Math.min(100, (x.read || 0) / x.total * 100) : 0, done = x.total && n === 0;
@@ -400,7 +434,7 @@ dlg.addEventListener('close', () => {
 
 /* ---------- backup ---------- */
 const bd = $('#bdlg');
-$('#backup').addEventListener('click', () => { $('#btext').value = JSON.stringify(state); bd.showModal(); });
+$('#backup').addEventListener('click', () => { $('#btext').value = JSON.stringify(state); syncStatus(); bd.showModal(); });
 $('#bclose').addEventListener('click', () => bd.close());
 $('#bcopy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(JSON.stringify(state)); toast('Backup copied'); } catch (e) { $('#btext').select(); toast('Select all and copy the text'); } });
 $('#bfile').addEventListener('click', () => {
@@ -411,6 +445,95 @@ $('#bload').addEventListener('click', () => {
   try { const d = JSON.parse($('#btext').value); if (!Array.isArray(d.items)) throw 0; state = d; save(); render(); bd.close(); toast(`Restored ${d.items.length} titles`); }
   catch (e) { toast('That does not look like a Chapter Shelf backup'); }
 });
+
+
+/* ---------- automatic backup to a private GitHub repo ---------- */
+const SKEY = KEY + '.sync', REPO = 'chapter-shelf-backup', FILE = 'shelf.json';
+let sync = {}; try { sync = JSON.parse(localStorage.getItem(SKEY) || '{}') || {}; } catch (e) {}
+const keepSync = () => { try { localStorage.setItem(SKEY, JSON.stringify(sync)); } catch (e) {} };
+const b64 = str => { const b = new TextEncoder().encode(str); let s = ''; for (let i = 0; i < b.length; i += 8192) s += String.fromCharCode(...b.subarray(i, i + 8192)); return btoa(s); };
+const unb64 = str => new TextDecoder().decode(Uint8Array.from(atob(str.replace(/\s/g, '')), c => c.charCodeAt(0)));
+async function gh(path, opts = {}, token = sync.token) {
+  const r = await fetch('https://api.github.com' + path, { cache: 'no-store', ...opts, headers: { Accept: 'application/vnd.github+json', Authorization: 'Bearer ' + token, 'X-GitHub-Api-Version': '2022-11-28', ...(opts.body ? { 'Content-Type': 'application/json' } : {}) } });
+  if (r.status === 404) return null;
+  if (!r.ok) { const e = new Error('HTTP ' + r.status); e.status = r.status; throw e; }
+  return r.json();
+}
+const filePath = () => `/repos/${sync.owner}/${REPO}/contents/${FILE}`;
+async function pull() {
+  const f = await gh(filePath());
+  if (!f) { sync.sha = null; return null; }
+  sync.sha = f.sha; keepSync();
+  const d = JSON.parse(unb64(f.content));
+  return Array.isArray(d.items) ? d : null;
+}
+let syncTimer, syncing = false;
+function queueSync() { if (!sync.token) return; sync.dirty = true; keepSync(); clearTimeout(syncTimer); syncTimer = setTimeout(push, 2500); }
+async function push(retry = true) {
+  if (!sync.token || !sync.dirty || syncing) return;
+  if (!navigator.onLine) { syncStatus(); return; }
+  syncing = true;
+  try {
+    // Safety: an empty shelf never replaces a backup that still has titles.
+    if (!state.items.length) { const r = await pull(); if (r && r.items.length) { sync.dirty = false; keepSync(); syncStatus(); return; } }
+    const body = { message: `Backup: ${state.items.length} titles`, content: b64(JSON.stringify(state, null, 1)) };
+    if (sync.sha) body.sha = sync.sha;
+    const res = await gh(filePath(), { method: 'PUT', body: JSON.stringify(body) });
+    if (!res) throw Object.assign(new Error('missing'), { status: 404 });
+    sync.sha = res.content.sha; sync.last = Date.now(); sync.dirty = false; sync.err = '';
+  } catch (e) {
+    if (retry && (e.status === 409 || e.status === 422)) { syncing = false; try { await pull(); } catch (x) {} return push(false); }
+    sync.err = e.status === 401 ? 'Your backup key stopped working. Paste a new one below.' : e.status === 403 || e.status === 404 ? 'GitHub would not let the app save. Check the key can reach chapter-shelf-backup.' : 'Could not reach GitHub. Will try again.';
+  } finally { syncing = false; keepSync(); syncStatus(); }
+}
+function syncStatus() {
+  const on = !!sync.token, st = $('#sstat');
+  $('#sset').hidden = on && sync.err !== 'Your backup key stopped working. Paste a new one below.'; $('#son').hidden = !on;
+  st.className = 'sstat ' + (sync.err ? 'bad' : on ? 'ok' : '');
+  st.textContent = !on ? 'Off. Your shelf is only on this device.'
+    : sync.err ? sync.err
+    : sync.dirty ? (navigator.onLine ? 'Saving…' : 'Offline. Will back up when you are online.')
+    : sync.last ? 'On. Last backed up ' + new Date(sync.last).toLocaleString() + '.' : 'On.';
+}
+$('#slink').href = 'https://github.com/settings/personal-access-tokens/new?' + new URLSearchParams({ name: 'Chapter Shelf backup', description: 'Lets Chapter Shelf save your reading list to chapter-shelf-backup', expires_in: 'none', contents: 'write' });
+$('#sgo').addEventListener('click', async () => {
+  const token = $('#stoken').value.trim(); if (!token) { toast('Paste your key first'); return; }
+  const b = $('#sgo'); b.disabled = true; b.textContent = 'Checking…';
+  try {
+    const me = await gh('/user', {}, token); if (!me) throw { status: 401 };
+    const repo = await gh(`/repos/${me.login}/${REPO}`, {}, token);
+    if (!repo) { toast('Could not find chapter-shelf-backup. Did you pick it under Repository access?'); return; }
+    sync = { token, owner: me.login }; keepSync();
+    const remote = await pull();
+    if (remote && remote.items.length && !state.items.length) { state = remote; try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} render(); toast(`Restored ${remote.items.length} titles from your backup`); }
+    else if (remote && remote.items.length && (remote.savedAt || 0) > (state.savedAt || 0)) offerRemote(remote);
+    else { sync.dirty = true; await push(); toast('Automatic backup is on'); }
+    $('#stoken').value = '';
+  } catch (e) { toast(e.status === 401 ? 'GitHub did not accept that key' : 'Could not reach GitHub, try again'); }
+  finally { b.disabled = false; b.textContent = 'Turn on automatic backup'; syncStatus(); }
+});
+$('#snow').addEventListener('click', () => { sync.dirty = true; sync.err = ''; push(); });
+$('#spull').addEventListener('click', async () => {
+  try { const r = await pull(); if (!r) { toast('No backup saved yet'); return; } state = r; try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} render(); bd.close(); toast(`Restored ${r.items.length} titles`); }
+  catch (e) { toast('Could not reach GitHub'); }
+});
+$('#soff').addEventListener('click', () => { if ($('#soff').dataset.sure !== '1') { $('#soff').dataset.sure = '1'; $('#soff').textContent = 'Tap again to turn off'; return; } sync = {}; keepSync(); $('#soff').dataset.sure = ''; $('#soff').textContent = 'Turn off'; syncStatus(); toast('Automatic backup is off'); });
+let pending = null;
+function offerRemote(r) { pending = r; $('#bmsg').textContent = `Your backup has a newer list (${r.items.length} titles), probably from another device.`; $('#banner').hidden = false; }
+$('#byes').addEventListener('click', () => { if (pending) { state = pending; try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} render(); toast(`Loaded ${pending.items.length} titles`); } pending = null; $('#banner').hidden = true; });
+$('#bno').addEventListener('click', () => { pending = null; $('#banner').hidden = true; });
+async function checkRemote() {
+  if (!sync.token || !navigator.onLine) return;
+  if (sync.dirty) return push();
+  try {
+    const r = await pull(); if (!r) { sync.dirty = true; return push(); }
+    if (!state.items.length && r.items.length) { state = r; try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} render(); toast(`Restored ${r.items.length} titles from your backup`); }
+    else if ((r.savedAt || 0) > (state.savedAt || 0) && JSON.stringify(r.items) !== JSON.stringify(state.items)) offerRemote(r);
+  } catch (e) {}
+}
+addEventListener('online', () => { push(); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { clearTimeout(syncTimer); push(); } });
+syncStatus(); checkRemote();
 
 /* ---------- offline ---------- */
 const net = () => { $('#net').textContent = navigator.onLine ? '' : 'Offline · shelf still works'; };
