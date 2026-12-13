@@ -26,11 +26,11 @@
 .sync h3{margin:0 0 4px;font:700 17px "Space Grotesk",sans-serif}
 .sync ol{margin:6px 0;padding-left:20px;font-size:14px}
 .sync ol li{margin:4px 0}
-.sync input{width:100%;height:42px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);padding:0 10px;font-size:15px}
+.sync input{width:100%;height:42px;border:1.5px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);padding:0 10px;font-size:15px}
 .sync a{color:var(--red);font-weight:600}
 .sstat{font-size:14px;margin:4px 0}
 .sstat.ok{color:var(--teal)}.sstat.bad{color:var(--red)}
-.banner{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:var(--redsoft);border-radius:12px;padding:10px 12px;margin:12px 0;font-size:14px}
+.banner{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:var(--redsoft);border-radius:8px;padding:10px 12px;margin:12px 0;font-size:14px}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip;padding-bottom:env(safe-area-inset-bottom)}
 h1,h2,.num{font-family:"Space Grotesk",Inter,system-ui,sans-serif}
 button,input,select,textarea{font:inherit;color:inherit}
@@ -43,28 +43,28 @@ h1{font-size:32px;line-height:1.05;margin:6px 0 10px;display:flex;align-items:ce
 h1 svg{width:28px;height:28px}
 .net{font-size:13px;color:var(--mute)}
 .search{display:flex;gap:8px}
-.search input{flex:1;height:46px;border:1.5px solid var(--line);border-radius:12px;background:var(--card);padding:0 14px;font-size:16px}
-.btn{height:44px;min-width:44px;white-space:nowrap;padding:0 14px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.search input{flex:1;height:46px;border:1.5px solid var(--line);border-radius:8px;background:var(--card);padding:0 14px;font-size:16px}
+.btn{height:44px;min-width:44px;white-space:nowrap;padding:0 14px;border-radius:8px;border:1.5px solid var(--line);background:var(--card);font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:6px}
 .btn.pri{background:var(--red);border-color:var(--red);color:#fff}
 .btn.ghost{background:transparent}
 .btn:disabled{opacity:.5;cursor:default}
 .bars{display:grid;gap:8px;padding:10px 0}
 .bar{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 .bar.sel select{flex:1 1 0}
-.bar #refall{flex:none;height:36px;border-radius:99px;padding:0 12px;font-size:14px}
+.bar #refall{flex:none;height:36px;border-radius:6px;padding:0 12px;font-size:14px}
 @media(max-width:480px){#refall .lbl{display:none}#refall{width:44px;padding:0}}
-.chip{flex:none;height:36px;padding:0 14px;border-radius:99px;border:1.5px solid var(--line);background:var(--card);font-size:14px;font-weight:600}
+.chip{flex:none;height:36px;padding:0 14px;border-radius:6px;border:1.5px solid var(--line);background:var(--card);font-size:14px;font-weight:600}
 .chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.bar select{flex:none;height:36px;border-radius:99px;border:1.5px solid var(--line);background:var(--card);padding:0 10px;font-size:14px}
+.bar select{flex:none;height:36px;border-radius:6px;border:1.5px solid var(--line);background:var(--card);padding:0 10px;font-size:14px}
 .spacer{flex:1}
 .results{margin:8px 0 0;display:grid;gap:6px;max-height:55vh;overflow:auto;padding-bottom:10px}
-.res{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px}
+.res{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px}
 .res b{display:block;line-height:1.25}
 .res small{color:var(--mute);font-size:13px}
-.cov{width:44px;height:62px;border-radius:6px;background:var(--track);object-fit:cover;display:grid;place-items:center;font:700 18px "Space Grotesk",sans-serif;color:var(--mute);overflow:hidden}
+.cov{width:44px;height:62px;border-radius:4px;background:var(--track);object-fit:cover;display:grid;place-items:center;font:700 18px "Space Grotesk",sans-serif;color:var(--mute);overflow:hidden}
 .card .cov{width:58px;height:82px}
 .list{display:grid;gap:10px;padding:14px 0 40px}
-.card{display:grid;grid-template-columns:58px minmax(0,1fr);gap:12px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;position:relative}
+.card{display:grid;grid-template-columns:58px minmax(0,1fr);gap:12px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;position:relative}
 .card h2{font-size:17px;line-height:1.25;margin:0;padding-right:54px}
 .card .head{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .card:not(.open){grid-template-columns:44px minmax(0,1fr);padding:10px 12px;align-items:center}
@@ -79,34 +79,34 @@ h1 svg{width:28px;height:28px}
 .rate{position:absolute;top:10px;right:12px;font:700 20px "Space Grotesk",sans-serif;padding:4px}
 .rate.none{color:var(--mute)}
 .prog{display:flex;align-items:center;gap:8px;margin-top:8px;flex-wrap:wrap}
-.ribbon{flex:1 1 140px;height:8px;border-radius:99px;background:var(--track);overflow:hidden}
-.ribbon i{display:block;height:100%;background:var(--red);border-radius:99px}
+.ribbon{flex:1 1 140px;height:8px;border-radius:4px;background:var(--track);overflow:hidden}
+.ribbon i{display:block;height:100%;background:var(--red);border-radius:4px}
 .ribbon.done i{background:var(--teal)}
 .count{font-size:14px;white-space:nowrap}
 .count .num{font-size:17px;font-weight:700}
 .acts{display:flex;gap:6px;margin-top:8px;align-items:center;flex-wrap:wrap}
 .acts .btn{height:40px;min-width:44px;padding:0 10px;font-size:15px}
-.new{background:var(--redsoft);color:var(--red);font-size:13px;font-weight:700;padding:3px 9px;border-radius:99px;white-space:nowrap}
+.new{background:var(--redsoft);color:var(--red);font-size:13px;font-weight:700;padding:3px 9px;border-radius:6px;white-space:nowrap}
 .caught{color:var(--teal);font-size:13px;font-weight:600}
 .note{font-size:14px;color:var(--mute);margin-top:6px;white-space:pre-wrap;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .empty{text-align:center;padding:48px 10px;color:var(--mute)}
 .empty b{display:block;color:var(--ink);font:700 22px "Space Grotesk",sans-serif;margin-bottom:6px}
 .spin{animation:spin .9s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.spin{animation:none}}
-dialog{border:0;border-radius:18px;padding:0;width:min(560px,calc(100vw - 20px));background:var(--card);color:var(--ink);max-height:92vh}
+dialog{border:0;border-radius:12px;padding:0;width:min(560px,calc(100vw - 20px));background:var(--card);color:var(--ink);max-height:92vh}
 dialog::backdrop{background:rgba(10,8,12,.55)}
 .sheet{padding:18px;display:grid;gap:12px}
 .sheet h2{margin:0;font-size:22px;line-height:1.15}
 .row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
 label{font-size:13px;font-weight:600;color:var(--mute);display:grid;gap:4px}
-.sheet input,.sheet select,.sheet textarea{height:46px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);padding:0 12px;font-size:16px;width:100%}
+.sheet input,.sheet select,.sheet textarea{height:46px;border:1.5px solid var(--line);border-radius:6px;background:var(--bg);padding:0 12px;font-size:16px;width:100%}
 .sheet textarea{height:auto;min-height:96px;padding:10px 12px;resize:vertical}
 .slider{display:flex;gap:10px;align-items:center}.slider input[type=range]{flex:1;height:auto;padding:0;border:0;background:none;accent-color:var(--red)}
 .slider output{font:700 22px "Space Grotesk",sans-serif;min-width:3ch;text-align:right}
 .hint{font-size:13px;color:var(--mute);margin:0}
 .foot{display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between}
 .danger{color:var(--red)}
-.toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;z-index:20;max-width:calc(100vw - 30px);opacity:0;pointer-events:none;transition:opacity .2s}
+.toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;font-size:14px;z-index:20;max-width:calc(100vw - 30px);opacity:0;pointer-events:none;transition:opacity .2s}
 .toast.on{opacity:1}
 .tools{display:flex;gap:8px;flex-wrap:wrap;padding:0 0 30px;color:var(--mute);font-size:14px}
 @media(max-width:420px){h1{font-size:28px}.card.open{grid-template-columns:48px minmax(0,1fr)}.card.open .cov{width:48px;height:68px}}
@@ -370,7 +370,11 @@ $('#list').addEventListener('click', async e => {
   const card = e.target.closest('.card'); if (!card) return; const it = byId(card.dataset.id);
   if (e.target.closest('[data-toggle]') || (!card.classList.contains('open') && !e.target.closest('button'))) { toggle(it.id); return; }
   const s = e.target.closest('[data-step]');
-  if (s) { it.read = Math.max(0, Math.floor((it.read || 0) + +s.dataset.step)); if (it.total && it.read >= it.total && it.finished) it.status = 'Completed'; it.updated = Date.now(); save(); render(); return; }
+  if (s) {
+    const step = +s.dataset.step;
+    // Caught up and reading one more: the new chapter is out too, so raise chapters out with it.
+    if (step > 0 && it.total != null && (it.read || 0) >= it.total) { it.total = Math.floor(it.total) + 1; it.manualTotal = true; it.totalSrc = 'you'; }
+    it.read = Math.max(0, Math.floor((it.read || 0) + step)); if (it.total && it.read >= it.total && it.finished) it.status = 'Completed'; it.updated = Date.now(); save(); render(); return; }
   if (e.target.closest('[data-catch]')) { it.read = it.total; it.updated = Date.now(); save(); render(); return; }
   if (e.target.closest('[data-edit]')) { openEdit(it); return; }
   const r = e.target.closest('[data-ref]');
