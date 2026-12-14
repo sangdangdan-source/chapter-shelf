@@ -317,6 +317,8 @@ $('#results').addEventListener('click', async e => {
 
 /* ---------- shelf ---------- */
 function render() {
+  // The selected type chip shows how many titles it holds, e.g. "All (76)".
+  document.querySelectorAll('.chip').forEach(c => { const f = c.dataset.f; c.textContent = c.getAttribute('aria-pressed') === 'true' ? `${f} (${state.items.filter(x => f === 'All' || x.type === f).length})` : f; });
   const q = norm($('#q').value), st = $('#stat').value, so = $('#sort').value;
   let xs = state.items.filter(x => (filter === 'All' || x.type === filter) && (!st || x.status === st) && (!q || norm(x.title).includes(q)));
   const nw = x => x.total ? Math.max(0, x.total - (x.read || 0)) : 0;
