@@ -362,10 +362,10 @@ function render() {
 }
 function ago(t) { const m = Math.round((Date.now() - t) / 60000); if (m < 1) return 'just now'; if (m < 60) return m + ' min ago'; const h = Math.round(m / 60); if (h < 24) return h + ' h ago'; return Math.round(h / 24) + ' d ago'; }
 const byId = id => state.items.find(x => x.id === id);
-// Which cards are expanded is remembered on this device only.
+// Every title starts collapsed each time the app loads.
 let expanded = new Set();
-try { expanded = new Set(JSON.parse(localStorage.getItem(KEY + '.open') || '[]')); } catch (e) {}
-function toggle(id) { expanded.has(id) ? expanded.delete(id) : expanded.add(id); try { localStorage.setItem(KEY + '.open', JSON.stringify([...expanded])); } catch (e) {} render(); }
+try { localStorage.removeItem(KEY + '.open'); } catch (e) {}
+function toggle(id) { expanded.has(id) ? expanded.delete(id) : expanded.add(id); render(); }
 $('#list').addEventListener('keydown', e => { const h = e.target.closest('[data-toggle]'); if (h && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); toggle(h.closest('.card').dataset.id); } });
 
 $('#list').addEventListener('click', async e => {
